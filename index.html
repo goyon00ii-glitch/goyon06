@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head><!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OTT 구독·시청 통합 대시보드</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --navy-dark: #07194b;
+      --navy-header: #0a1f5c;
+      --bg-gray: #f0f2f5;
+      --card-bg: #ffffff;
+      --border-color: #d9dde3;
+      --accent-red: #d9434e;
+      --text-main: #22252a;
+      --text-muted: #666d77;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-gray);
+      color: var(--text-main);
+      padding: 18px 22px 32px;
+      line-height: 1.4;
+    }
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+
+    /* Top Header & Slicers */
+    .top-bar {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr 1fr;
+      gap: 18px;
+      align-items: start;
+      margin-bottom: 18px;
+    }
+    .title-area {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .main-banner {
+      background: linear-gradient(135deg, #061642 0%, #0d276b 100%);
+      color: #ffffff;
+      font-size: 28px;
+      font-weight: 800;
+      padding: 20px 28px;
+      border-radius: 10px;
+      text-align: center;
+      letter-spacing: -0.5px;
+      box-shadow: 0 3px 8px rgba(7, 25, 75, 0.18);
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .toolbar-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .btn-mini {
+      background: #fff;
+      border: 1px solid #cbd2dc;
+      color: #2c3545;
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-mini:hover {
+      background: #eef2f8;
+      border-color: var(--navy-header);
+    }
+    .btn-mini.reset-active {
+      background: #fff3f4;
+      border-color: var(--accent-red);
+      color: var(--accent-red);
+      font-weight: 700;
+    }
+    .slicer-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .slicer-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 6px;
+    }
+    .slicer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      width: 100%;
+    }
+    .slicer-btn {
+      background: #ffffff;
+      border: 1px solid #d5d9e0;
+      border-radius: 4px;
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #333;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .slicer-btn:hover {
+      border-color: #0a1f5c;
+      background: #f5f7fc;
+    }
+    .slicer-btn.active {
+      background: #0a1f5c;
+      color: #ffffff;
+      border-color: #0a1f5c;
+      font-weight: 700;
+      box-shadow: 0 2px 5px rgba(10, 31, 92, 0.22);
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .kpi-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #3a3f47;
+      margin-bottom: 10px;
+    }
+    .kpi-value {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--accent-red);
+      letter-spacing: -0.5px;
+    }
+
+    /* Middle Charts Row */
+    .mid-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .panel-header {
+      background: var(--navy-header);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .panel-subhint {
+      position: absolute;
+      right: 12px;
+      font-size: 11px;
+      font-weight: 400;
+      color: #b8c7eb;
+    }
+    .panel-body {
+      padding: 14px 16px;
+      flex: 1;
+      position: relative;
+      min-height: 265px;
+    }
+
+    /* Bottom Row */
+    .bot-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr 1fr;
+      gap: 16px;
+    }
+    .panel-light-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #222;
+      padding: 14px 16px 2px;
+    }
+    .panel-light-unit {
+      font-size: 11px;
+      color: #777;
+      padding: 0 16px 4px;
+    }
+
+    /* Table Styles */
+    .table-wrap {
+      padding: 12px 14px;
+      overflow-x: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+    table.summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    table.summary-table th {
+      text-align: right;
+      font-weight: 700;
+      color: #333;
+      padding: 8px 6px;
+      border-bottom: 1.5px solid #cbd2dc;
+      white-space: nowrap;
+    }
+    table.summary-table th:first-child {
+      text-align: left;
+    }
+    table.summary-table td {
+      padding: 8px 6px;
+      text-align: right;
+      border-bottom: 1px solid #eef0f4;
+      color: #333;
+      cursor: pointer;
+    }
+    table.summary-table td:first-child {
+      text-align: left;
+      font-weight: 500;
+    }
+    table.summary-table tbody tr:hover {
+      background-color: #f2f6ff;
+    }
+    table.summary-table tbody tr.row-selected {
+      background-color: #e0e9ff;
+      font-weight: 700;
+    }
+    table.summary-table tfoot td {
+      font-weight: 800;
+      color: #111;
+      border-top: 2px solid #222;
+      border-bottom: none;
+      padding-top: 9px;
+      cursor: default;
+    }
+
+    /* Active Filter Pill Bar */
+    .filter-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      background: #e6ecf8;
+      color: #0a1f5c;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+    }
+
+    @media (max-width: 1150px) {
+      .top-bar { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .mid-grid { grid-template-columns: 1fr; }
+      .bot-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <!-- Top Title & Slicers -->
+  <div class="top-bar">
+    <div class="title-area">
+      <div class="main-banner">OTT 구독·시청 통합 대시보드</div>
+      <div class="toolbar">
+        <div class="filter-status" id="filterStatus">
+          <span>전체 데이터 (420건) 표시 중 · 차트 막대/항목 클릭 시 교차 필터링</span>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn-mini" id="resetBtn" onclick="resetAllFilters()">필터 초기화</button>
+          <label class="btn-mini" for="excelUpload" title="동일 형식의 엑셀 파일(.xlsx)을 업로드하면 즉시 반영됩니다">엑셀 업로드</label>
+          <input type="file" id="excelUpload" accept=".xlsx,.xls" style="display:none" onchange="handleExcelUpload(event)" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 구독월 슬라이서 -->
+    <div class="slicer-group">
+      <div class="slicer-label">구독월</div>
+      <div class="slicer-grid" id="monthSlicer"></div>
+    </div>
+
+    <!-- 요금제 슬라이서 -->
+    <div class="slicer-group">
+      <div class="slicer-label">요금제</div>
+      <div class="slicer-grid" id="planSlicer"></div>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-title">총구독료매출액</div>
+      <div class="kpi-value" id="kpiSubRev">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">총구독자수</div>
+      <div class="kpi-value" id="kpiUsers">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">평균 시청시간</div>
+      <div class="kpi-value" id="kpiAvgWatch">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">합계 서비스만족도(5점)</div>
+      <div class="kpi-value" id="kpiSumSat">-</div>
+    </div>
+  </div>
+
+  <!-- Middle Charts -->
+  <div class="mid-grid">
+    <div class="panel">
+      <div class="panel-header">
+        요금제별 구독매출 / 합계시청시간
+        <span class="panel-subhint">막대 클릭 시 요금제 필터</span>
+      </div>
+      <div class="panel-body">
+        <canvas id="planComboChart"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        콘텐츠 장르별 시청시간 비중
+        <span class="panel-subhint">조각 클릭 시 장르 필터</span>
+      </div>
+      <div class="panel-body">
+        <canvas id="genreDonutChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Row -->
+  <div class="bot-grid">
+    <div class="panel">
+      <div class="panel-light-title">총 구독료매출액 및 구독유형 수</div>
+      <div class="panel-light-unit">, 원 (포인트 클릭 시 월 필터)</div>
+      <div class="panel-body" style="min-height: 235px;">
+        <canvas id="monthLineChart"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        연령대별 유입경로 (구독자수)
+        <span class="panel-subhint">클릭 시 연령·경로 필터</span>
+      </div>
+      <div class="panel-body" style="min-height: 235px;">
+        <canvas id="ageSourceChart"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="table-wrap">
+        <table class="summary-table" id="genreTable">
+          <thead>
+            <tr>
+              <th>주력시청장르</th>
+              <th>합계 총매출액(원)</th>
+              <th>합계 월시청시간(시간)</th>
+              <th>구독유형</th>
+            </tr>
+          </thead>
+          <tbody id="genreTableBody"></tbody>
+          <tfoot>
+            <tr>
+              <td>합계</td>
+              <td id="tblTotalRev">-</td>
+              <td id="tblTotalWatch">-</td>
+              <td id="tblTotalTypes">-</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  Chart.register(ChartDataLabels);
+
+  // Embedded Excel Dataset (420 rows) — 첨부된 data.json의 전체 배열 값을 여기에 넣거나 첨부된 index.html 파일을 그대로 사용하세요.
+  let rawData = [];
+
+  // Interactive Cross-Filter State (Multi-select supported via Click toggle)
+  const state = {
+    months: new Set(),
+    plans: new Set(),
+    genres: new Set(),
+    ages: new Set(),
+    sources: new Set()
+  };
+
+  const ALL_MONTHS = ["06", "07", "08", "09", "10", "11"];
+  const MONTH_EN = {"06":"June","07":"July","08":"August","09":"September","10":"October","11":"November"};
+  const ALL_PLANS = ["대학생 연합할인팩", "베이직(광고형)", "스탠다드", "프리미엄(4K)"];
+  const GENRE_ORDER = ["드라마/시리즈", "예능/리얼리티", "영화/애니메이션", "스포츠 생중계", "다큐/교양"];
+  const GENRE_COLORS = {
+    "드라마/시리즈": "#0d238c",
+    "예능/리얼리티": "#d92b9c",
+    "영화/애니메이션": "#68097a",
+    "스포츠 생중계": "#e66729",
+    "다큐/교양": "#1589ff"
+  };
+  const AGE_ORDER = ["20대 초반(대학생)", "20대 후반", "30대", "10대", "40대 이상"];
+  const SOURCE_ORDER = ["유튜브 쇼츠/예고편", "인스타그램/틱톡", "지인 추천/공유", "통신사 제휴 혜택", "포털 검색"];
+  const SOURCE_COLORS = ["#1689fc", "#0d238c", "#e66729", "#68097a", "#d92b9c"];
+
+  let planChart, genreChart, monthChart, ageChart;
+
+  function toggleSet(setObj, val) {
+    if (setObj.has(val)) setObj.delete(val);
+    else setObj.add(val);
+    updateDashboard();
+  }
+
+  function resetAllFilters() {
+    state.months.clear();
+    state.plans.clear();
+    state.genres.clear();
+    state.ages.clear();
+    state.sources.clear();
+    updateDashboard();
+  }
+
+  function getFilteredData(excludeKey = null) {
+    return rawData.filter(d => {
+      if (excludeKey !== 'months' && state.months.size > 0 && !state.months.has(d.m)) return false;
+      if (excludeKey !== 'plans' && state.plans.size > 0 && !state.plans.has(d.p)) return false;
+      if (excludeKey !== 'genres' && state.genres.size > 0 && !state.genres.has(d.g)) return false;
+      if (excludeKey !== 'ages' && state.ages.size > 0 && !state.ages.has(d.a)) return false;
+      if (excludeKey !== 'sources' && state.sources.size > 0 && !state.sources.has(d.s)) return false;
+      return true;
+    });
+  }
+
+  function renderSlicers() {
+    const monthContainer = document.getElementById("monthSlicer");
+    monthContainer.innerHTML = "";
+    ALL_MONTHS.forEach(m => {
+      const btn = document.createElement("button");
+      btn.className = "slicer-btn" + (state.months.has(m) ? " active" : "");
+      btn.textContent = `2026년 ${parseInt(m, 10)}월`;
+      btn.onclick = () => toggleSet(state.months, m);
+      monthContainer.appendChild(btn);
+    });
+
+    const planContainer = document.getElementById("planSlicer");
+    planContainer.innerHTML = "";
+    ALL_PLANS.forEach(p => {
+      const btn = document.createElement("button");
+      btn.className = "slicer-btn" + (state.plans.has(p) ? " active" : "");
+      btn.textContent = p;
+      btn.onclick = () => toggleSet(state.plans, p);
+      planContainer.appendChild(btn);
+    });
+  }
+
+  function renderFilterStatus(filteredCount) {
+    const statusEl = document.getElementById("filterStatus");
+    const resetBtn = document.getElementById("resetBtn");
+    const badges = [];
+    if (state.months.size) badges.push(`구독월: ${[...state.months].map(m => parseInt(m)+'월').join(', ')}`);
+    if (state.plans.size) badges.push(`요금제: ${[...state.plans].join(', ')}`);
+    if (state.genres.size) badges.push(`장르: ${[...state.genres].join(', ')}`);
+    if (state.ages.size) badges.push(`연령대: ${[...state.ages].join(', ')}`);
+    if (state.sources.size) badges.push(`유입경로: ${[...state.sources].join(', ')}`);
+
+    if (badges.length === 0) {
+      statusEl.innerHTML = `<span>전체 데이터 (${rawData.length}건) 표시 중 · 차트 항목이나 상단 버튼을 클릭해 교차 필터링하세요</span>`;
+      resetBtn.classList.remove("reset-active");
+    } else {
+      statusEl.innerHTML = `<span>선택 필터 (${filteredCount}건):</span>` + badges.map(b => `<span class="badge">${b}</span>`).join("");
+      resetBtn.classList.add("reset-active");
+    }
+  }
+
+  function updateKPIs(data) {
+    const subRev = data.reduce((acc, d) => acc + d.sr, 0);
+    const users = data.length;
+    const totalWatch = data.reduce((acc, d) => acc + d.w, 0);
+    const avgWatch = users ? (totalWatch / users) : 0;
+    const sumSat = data.reduce((acc, d) => acc + d.sat, 0);
+
+    document.getElementById("kpiSubRev").textContent = subRev.toLocaleString();
+    document.getElementById("kpiUsers").textContent = users.toLocaleString();
+    document.getElementById("kpiAvgWatch").textContent = avgWatch.toFixed(2);
+    document.getElementById("kpiSumSat").textContent = sumSat >= 1000 ? (sumSat / 1000).toFixed(2) + "천" : sumSat.toFixed(1);
+  }
+
+  function updatePlanChart() {
+    const data = getFilteredData('plans');
+    const grouped = ALL_PLANS.map(p => {
+      const rows = data.filter(d => d.p === p);
+      return {
+        plan: p,
+        rev: rows.reduce((s, r) => s + r.sr, 0),
+        watch: rows.reduce((s, r) => s + r.w, 0)
+      };
+    }).sort((a, b) => b.rev - a.rev);
+
+    const labels = grouped.map(g => g.plan);
+    const revVals = grouped.map(g => g.rev);
+    const watchVals = grouped.map(g => g.watch);
+    const bgColors = labels.map(l => (state.plans.size === 0 || state.plans.has(l)) ? "#d9434e" : "rgba(217, 67, 78, 0.25)");
+
+    if (planChart) planChart.destroy();
+    const ctx = document.getElementById("planComboChart").getContext("2d");
+    planChart = new Chart(ctx, {
+      data: {
+        labels,
+        datasets: [
+          {
+            type: "bar",
+            label: "총구독료매출",
+            data: revVals,
+            backgroundColor: bgColors,
+            borderRadius: 4,
+            barPercentage: 0.48,
+            yAxisID: "y",
+            order: 2,
+            datalabels: {
+              anchor: "end",
+              align: "end",
+              offset: 2,
+              color: "#444",
+              font: { size: 11, weight: "700" },
+              formatter: v => v > 0 ? (v / 1000000).toFixed(1) + "백만" : "0"
+            }
+          },
+          {
+            type: "line",
+            label: "합계 월시청시간",
+            data: watchVals,
+            borderColor: "#0d238c",
+            backgroundColor: "#0d238c",
+            borderWidth: 2.5,
+            tension: 0.35,
+            pointRadius: 4,
+            yAxisID: "y1",
+            order: 1,
+            datalabels: {
+              backgroundColor: "rgba(255,255,255,0.88)",
+              borderRadius: 3,
+              padding: { top: 2, bottom: 2, left: 4, right: 4 },
+              color: "#0d238c",
+              font: { size: 10.5, weight: "700" },
+              align: "top",
+              offset: 4,
+              formatter: v => v > 0 ? (v / 1000).toFixed(1) + "천" : "0"
+            }
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 22, right: 10, left: 6 } },
+        onClick: (e, elements) => {
+          if (elements.length > 0) {
+            toggleSet(state.plans, labels[elements[0].index]);
+          }
+        },
+        plugins: {
+          legend: { position: "top", align: "start", labels: { boxWidth: 10, usePointStyle: true, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              label: ctx => ctx.datasetIndex === 0
+                ? `총구독료매출: ${ctx.raw.toLocaleString()}원`
+                : `합계 월시청시간: ${ctx.raw.toFixed(1)}시간`
+            }
+          }
+        },
+        scales: {
+          y: {
+            position: "left",
+            beginAtZero: true,
+            suggestedMax: Math.max(...revVals, 100000) * 1.22,
+            ticks: { callback: v => (v / 1000000).toFixed(1) + "백만", font: { size: 11 } },
+            grid: { color: "#eef0f4" }
+          },
+          y1: {
+            position: "right",
+            beginAtZero: false,
+            suggestedMin: Math.min(...watchVals) * 0.75,
+            suggestedMax: Math.max(...watchVals, 100) * 1.18,
+            ticks: { callback: v => (v / 1000).toFixed(1) + "천", font: { size: 11 } },
+            grid: { drawOnChartArea: false }
+          },
+          x: { grid: { display: false }, ticks: { font: { size: 11.5, weight: "600" } } }
+        }
+      }
+    });
+  }
+
+  function updateGenreDonut() {
+    const data = getFilteredData('genres');
+    const totalWatch = data.reduce((s, r) => s + r.w, 0);
+    const values = GENRE_ORDER.map(g => data.filter(d => d.g === g).reduce((s, r) => s + r.w, 0));
+    const colors = GENRE_ORDER.map(g => (state.genres.size === 0 || state.genres.has(g)) ? GENRE_COLORS[g] : GENRE_COLORS[g] + "40");
+
+    const centerTextPlugin = {
+      id: "centerText",
+      afterDraw(chart) {
+        const { ctx, chartArea: { left, right, top, bottom } } = chart;
+        ctx.save();
+        const cx = (left + right) / 2;
+        const cy = (top + bottom) / 2;
+        ctx.font = "800 22px 'Noto Sans KR', sans-serif";
+        ctx.fillStyle = "#1c2026";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const label = totalWatch >= 1000 ? (totalWatch / 1000).toFixed(2) + "천" : totalWatch.toFixed(1);
+        ctx.fillText(label, cx, cy);
+        ctx.restore();
+      }
+    };
+
+    if (genreChart) genreChart.destroy();
+    const ctx = document.getElementById("genreDonutChart").getContext("2d");
+    genreChart = new Chart(ctx, {
+      type: "doughnut",
+      data: {
+        labels: GENRE_ORDER,
+        datasets: [{
+          data: values,
+          backgroundColor: colors,
+          borderColor: "#ffffff",
+          borderWidth: 2,
+          cutout: "52%"
+        }]
+      },
+      plugins: [centerTextPlugin],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 14, bottom: 14, left: 10, right: 10 } },
+        onClick: (e, elements) => {
+          if (elements.length > 0) {
+            toggleSet(state.genres, GENRE_ORDER[elements[0].index]);
+          }
+        },
+        plugins: {
+          legend: { position: "right", labels: { boxWidth: 10, usePointStyle: true, font: { size: 11.5 } } },
+          tooltip: {
+            callbacks: {
+              label: ctx => {
+                const pct = totalWatch ? ((ctx.raw / totalWatch) * 100).toFixed(2) : "0.00";
+                return `${ctx.label}: ${ctx.raw.toFixed(1)}시간 (${pct}%)`;
+              }
+            }
+          },
+          datalabels: {
+            color: "#333",
+            font: { size: 10.5, weight: "700" },
+            formatter: (val) => {
+              if (!totalWatch || val === 0) return "";
+              return `${((val / totalWatch) * 100).toFixed(1)}%`;
+            },
+            anchor: "end",
+            align: "end",
+            offset: 2
+          }
+        }
+      }
+    });
+  }
+
+  function updateMonthChart() {
+    const data = getFilteredData('months');
+    const revByMonth = ALL_MONTHS.map(m => data.filter(d => d.m === m).reduce((s, r) => s + r.sr, 0));
+    const typesByMonth = ALL_MONTHS.map(m => new Set(data.filter(d => d.m === m).map(r => r.t)).size);
+
+    if (monthChart) monthChart.destroy();
+    const ctx = document.getElementById("monthLineChart").getContext("2d");
+    monthChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: ALL_MONTHS.map(m => MONTH_EN[m]),
+        datasets: [
+          {
+            label: "총 구독료매출액",
+            data: revByMonth,
+            borderColor: "#1689fc",
+            backgroundColor: "#1689fc",
+            borderWidth: 2.5,
+            tension: 0.35,
+            pointRadius: ALL_MONTHS.map(m => state.months.has(m) ? 6 : 3.5),
+            pointBackgroundColor: ALL_MONTHS.map(m => state.months.has(m) ? "#d9434e" : "#1689fc"),
+            datalabels: { display: false }
+          },
+          {
+            label: "구독유형 수",
+            data: typesByMonth,
+            borderColor: "#0a1f5c",
+            backgroundColor: "#0a1f5c",
+            borderWidth: 2,
+            pointRadius: 2,
+            datalabels: { display: false }
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        onClick: (e, elements) => {
+          if (elements.length > 0) {
+            toggleSet(state.months, ALL_MONTHS[elements[0].index]);
+          }
+        },
+        plugins: {
+          legend: { position: "bottom", align: "start", labels: { boxWidth: 10, usePointStyle: true, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              label: ctx => ctx.datasetIndex === 0
+                ? `총 구독료매출액: ${ctx.raw.toLocaleString()}원`
+                : `구독유형 수: ${ctx.raw}개`
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            suggestedMax: Math.max(...revByMonth, 200000) * 1.18,
+            ticks: { callback: v => (v / 1000000).toFixed(1) + "백만", font: { size: 10.5 } },
+            grid: { color: "#eef0f4" }
+          },
+          x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+        }
+      }
+    });
+  }
+
+  function updateAgeSourceChart(data) {
+    const datasets = SOURCE_ORDER.map((src, idx) => ({
+      label: src,
+      data: AGE_ORDER.map(age => data.filter(d => d.a === age && d.s === src).length),
+      backgroundColor: SOURCE_COLORS[idx],
+      barThickness: 15,
+      datalabels: { display: false }
+    }));
+
+    if (ageChart) ageChart.destroy();
+    const ctx = document.getElementById("ageSourceChart").getContext("2d");
+    ageChart = new Chart(ctx, {
+      type: "bar",
+      data: { labels: AGE_ORDER, datasets },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        onClick: (e, elements) => {
+          if (elements.length > 0) {
+            const el = elements[0];
+            const clickedAge = AGE_ORDER[el.index];
+            const clickedSrc = SOURCE_ORDER[el.datasetIndex];
+            if (state.ages.has(clickedAge) && state.sources.has(clickedSrc)) {
+              state.ages.delete(clickedAge);
+              state.sources.delete(clickedSrc);
+            } else {
+              state.ages.add(clickedAge);
+              state.sources.add(clickedSrc);
+            }
+            updateDashboard();
+          }
+        },
+        plugins: {
+          legend: { position: "bottom", align: "start", labels: { boxWidth: 9, usePointStyle: true, font: { size: 10.5 } } },
+          tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}명` } }
+        },
+        scales: {
+          x: { stacked: true, beginAtZero: true, grid: { color: "#eef0f4" }, ticks: { font: { size: 10.5 } } },
+          y: { stacked: true, grid: { display: false }, ticks: { font: { size: 11, weight: "600" } } }
+        }
+      }
+    });
+  }
+
+  function updateGenreTable(data) {
+    const tbody = document.getElementById("genreTableBody");
+    tbody.innerHTML = "";
+
+    const rows = ["다큐/교양", "드라마/시리즈", "스포츠 생중계", "영화/애니메이션", "예능/리얼리티"].map(g => {
+      const items = data.filter(d => d.g === g);
+      return {
+        genre: g,
+        totalRev: items.reduce((s, r) => s + r.tr, 0),
+        totalWatch: items.reduce((s, r) => s + r.w, 0),
+        typeCount: new Set(items.map(r => r.t)).size
+      };
+    });
+
+    rows.forEach(r => {
+      const tr = document.createElement("tr");
+      if (state.genres.has(r.genre)) tr.classList.add("row-selected");
+      tr.onclick = () => toggleSet(state.genres, r.genre);
+      tr.innerHTML = `
+        <td>${r.genre}</td>
+        <td>${r.totalRev.toLocaleString()}</td>
+        <td>${r.totalWatch.toFixed(2)}</td>
+        <td>${r.typeCount}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById("tblTotalRev").textContent = rows.reduce((s, r) => s + r.totalRev, 0).toLocaleString();
+    document.getElementById("tblTotalWatch").textContent = rows.reduce((s, r) => s + r.totalWatch, 0).toFixed(2);
+    document.getElementById("tblTotalTypes").textContent = new Set(data.map(d => d.t)).size;
+  }
+
+  function updateDashboard() {
+    const filtered = getFilteredData(null);
+    renderSlicers();
+    renderFilterStatus(filtered.length);
+    updateKPIs(filtered);
+    updatePlanChart();
+    updateGenreDonut();
+    updateMonthChart();
+    updateAgeSourceChart(filtered);
+    updateGenreTable(filtered);
+  }
+
+  function handleExcelUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const jsonRows = XLSX.utils.sheet_to_json(sheet);
+      if (!jsonRows.length) return;
+      rawData = jsonRows.map(r => ({
+        m: String(r["결제월"] || "").replace("월", "").padStart(2, "0"),
+        a: r["고객연령대"],
+        t: r["구독유형"],
+        s: r["유입경로"],
+        p: r["요금제"],
+        g: r["주력시청장르"],
+        w: parseFloat(r["월시청시간(시간)"] || 0),
+        sr: parseInt(r["구독료매출(원)"] || 0, 10),
+        tr: parseInt(r["총매출액(원)"] || 0, 10),
+        sat: parseFloat(r["서비스만족도(5점)"] || 0)
+      }));
+      resetAllFilters();
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  // Load embedded JSON from script tag if present
+  const embeddedScript = document.getElementById("embeddedData");
+  if (embeddedScript) {
+    rawData = JSON.parse(embeddedScript.textContent);
+  }
+  updateDashboard();
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OTT 구독·시청 통합 대시보드</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --navy-dark: #07194b;
+      --navy-header: #0a1f5c;
+      --bg-gray: #f0f2f5;
+      --card-bg: #ffffff;
+      --border-color: #d9dde3;
+      --accent-red: #d9434e;
+      --text-main: #22252a;
+      --text-muted: #666d77;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-gray);
+      color: var(--text-main);
+      padding: 18px 22px 32px;
+      line-height: 1.4;
+    }
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+
+    /* Top Header & Slicers */
+    .top-bar {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr 1fr;
+      gap: 18px;
+      align-items: start;
+      margin-bottom: 18px;
+    }
+    .title-area {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .main-banner {
+      background: linear-gradient(135deg, #061642 0%, #0d276b 100%);
+      color: #ffffff;
+      font-size: 28px;
+      font-weight: 800;
+      padding: 20px 28px;
+      border-radius: 10px;
+      text-align: center;
+      letter-spacing: -0.5px;
+      box-shadow: 0 3px 8px rgba(7, 25, 75, 0.18);
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .toolbar-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .btn-mini {
+      background: #fff;
+      border: 1px solid #cbd2dc;
+      color: #2c3545;
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-mini:hover {
+      background: #eef2f8;
+      border-color: var(--navy-header);
+    }
+    .btn-mini.reset-active {
+      background: #fff3f4;
+      border-color: var(--accent-red);
+      color: var(--accent-red);
+      font-weight: 700;
+    }
+    .slicer-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .slicer-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 6px;
+    }
+    .slicer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      width: 100%;
+    }
+    .slicer-btn {
+      background: #ffffff;
+      border: 1px solid #d5d9e0;
+      border-radius: 4px;
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #333;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .slicer-btn:hover {
+      border-color: #0a1f5c;
+      background: #f5f7fc;
+    }
+    .slicer-btn.active {
+      background: #0a1f5c;
+      color: #ffffff;
+      border-color: #0a1f5c;
+      font-weight: 700;
+      box-shadow: 0 2px 5px rgba(10, 31, 92, 0.22);
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .kpi-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #3a3f47;
+      margin-bottom: 10px;
+    }
+    .kpi-value {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--accent-red);
+      letter-spacing: -0.5px;
+    }
+
+    /* Middle Charts Row */
+    .mid-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .panel-header {
+      background: var(--navy-header);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .panel-subhint {
+      position: absolute;
+      right: 12px;
+      font-size: 11px;
+      font-weight: 400;
+      color: #b8c7eb;
+    }
+    .panel-body {
+      padding: 14px 16px;
+      flex: 1;
+      position: relative;
+      min-height: 265px;
+    }
+
+    /* Bottom Row */
+    .bot-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr 1fr;
+      gap: 16px;
+    }
+    .panel-light-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #222;
+      padding: 14px 16px 2px;
+    }
+    .panel-light-unit {
+      font-size: 11px;
+      color: #777;
+      padding: 0 16px 4px;
+    }
+
+    /* Table Styles */
+    .table-wrap {
+      padding: 12px 14px;
+      overflow-x: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+    table.summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    table.summary-table th {
+      text-align: right;
+      font-weight: 700;
+      color: #333;
+      padding: 8px 6px;
+      border-bottom: 1.5px solid #cbd2dc;
+      white-space: nowrap;
+    }
+    table.summary-table th:first-child {
+      text-align: left;
+    }
+    table.summary-table td {
+      padding: 8px 6px;
+      text-align: right;
+      border-bottom: 1px solid #eef0f4;
+      color: #333;
+      cursor: pointer;
+    }
+    table.summary-table td:first-child {
+      text-align: left;
+      font-weight: 500;
+    }
+    table.summary-table tbody tr:hover {
+      background-color: #f2f6ff;
+    }
+    table.summary-table tbody tr.row-selected {
+      background-color: #e0e9ff;
+      font-weight: 700;
+    }
+    table.summary-table tfoot td {
+      font-weight: 800;
+      color: #111;
+      border-top: 2px solid #222;
+      border-bottom: none;
+      padding-top: 9px;
+      cursor: default;
+    }
+
+    /* Active Filter Pill Bar */
+    .filter-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      background: #e6ecf8;
+      color: #0a1f5c;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+    }
+
+    @media (max-width: 1150px) {
+      .top-bar { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .mid-grid { grid-template-columns: 1fr; }
+      .bot-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <!-- Top Title & Slicers -->
+  <div class="top-bar">
+    <div class="title-area">
+      <div class="main-banner">OTT 구독·시청 통합 대시보드</div>
+      <div class="toolbar">
+        <div class="filter-status" id="filterStatus">
+          <span>전체 데이터 (420건) 표시 중 · 차트 막대/항목 클릭 시 교차 필터링</span>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn-mini" id="resetBtn" onclick="resetAllFilters()">필터 초기화</button>
+          <label class="btn-mini" for="excelUpload" title="동일 형식의 엑셀 파일(.xlsx)을 업로드하면 즉시 반영됩니다">엑셀 업로드</label>
+          <input type="file" id="excelUpload" accept=".xlsx,.xls" style="display:none" onchange="handleExcelUpload(event)" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 구독월 슬라이서 -->
+    <div class="slicer-group">
+      <div class="slicer-label">구독월</div>
+      <div class="slicer-grid" id="monthSlicer"></div>
+    </div>
+
+    <!-- 요금제 슬라이서 -->
+    <div class="slicer-group">
+      <div class="slicer-label">요금제</div>
+      <div class="slicer-grid" id="planSlicer"></div>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-title">총구독료매출액</div>
+      <div class="kpi-value" id="kpiSubRev">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">총구독자수</div>
+      <div class="kpi-value" id="kpiUsers">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">평균 시청시간</div>
+      <div class="kpi-value" id="kpiAvgWatch">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">합계 서비스만족도(5점)</div>
+      <div class="kpi-value" id="kpiSumSat">-</div>
+    </div>
+  </div>
+
+  <!-- Middle Charts -->
+  <div class="mid-grid">
+    <div class="panel">
+      <div class="panel-header">
+        요금제별 구독매출 / 합계시청시간
+        <span class="panel-subhint">막대 클릭 시 요금제 필터</span>
+      </div>
+      <div class="panel-body">
+        <canvas id="planComboChart"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        콘텐츠 장르별 시청시간 비중
+        <span class="panel-subhint">조각 클릭 시 장르 필터</span>
+      </div>
+      <div class="panel-body">
+        <canvas id="genreDonutChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Row -->
+  <div class="bot-grid">
+    <div class="panel">
+      <div class="panel-light-title">총 구독료매출액 및 구독유형 수</div>
+      <div class="panel-light-unit">, 원 (포인트 클릭 시 월 필터)</div>
+      <div class="panel-body" style="min-height: 235px;">
+        <canvas id="monthLineChart"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        연령대별 유입경로 (구독자수)
+        <span class="panel-subhint">클릭 시 연령·경로 필터</span>
+      </div>
+      <div class="panel-body" style="min-height: 235px;">
+        <canvas id="ageSourceChart"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="table-wrap">
+        <table class="summary-table" id="genreTable">
+          <thead>
+            <tr>
+              <th>주력시청장르</th>
+              <th>합계 총매출액(원)</th>
+              <th>합계 월시청시간(시간)</th>
+              <th>구독유형</th>
+            </tr>
+          </thead>
+          <tbody id="genreTableBody"></tbody>
+          <tfoot>
+            <tr>
+              <td>합계</td>
+              <td id="tblTotalRev">-</td>
+              <td id="tblTotalWatch">-</td>
+              <td id="tblTotalTypes">-</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  Chart.register(ChartDataLabels);
+
+  // Embedded Excel Dataset (420 rows) — 첨부된 data.json의 전체 배열 값을 여기에 넣거나 첨부된 index.html 파일을 그대로 사용하세요.
+  let rawData = [];
+
+  // Interactive Cross-Filter State (Multi-select supported via Click toggle)
+  const state = {
+    months: new Set(),
+    plans: new Set(),
+    genres: new Set(),
+    ages: new Set(),
+    sources: new Set()
+  };
+
+  const ALL_MONTHS = ["06", "07", "08", "09", "10", "11"];
+  const MONTH_EN = {"06":"June","07":"July","08":"August","09":"September","10":"October","11":"November"};
+  const ALL_PLANS = ["대학생 연합할인팩", "베이직(광고형)", "스탠다드", "프리미엄(4K)"];
+  const GENRE_ORDER = ["드라마/시리즈", "예능/리얼리티", "영화/애니메이션", "스포츠 생중계", "다큐/교양"];
+  const GENRE_COLORS = {
+    "드라마/시리즈": "#0d238c",
+    "예능/리얼리티": "#d92b9c",
+    "영화/애니메이션": "#68097a",
+    "스포츠 생중계": "#e66729",
+    "다큐/교양": "#1589ff"
+  };
+  const AGE_ORDER = ["20대 초반(대학생)", "20대 후반", "30대", "10대", "40대 이상"];
+  const SOURCE_ORDER = ["유튜브 쇼츠/예고편", "인스타그램/틱톡", "지인 추천/공유", "통신사 제휴 혜택", "포털 검색"];
+  const SOURCE_COLORS = ["#1689fc", "#0d238c", "#e66729", "#68097a", "#d92b9c"];
+
+  let planChart, genreChart, monthChart, ageChart;
+
+  function toggleSet(setObj, val) {
+    if (setObj.has(val)) setObj.delete(val);
+    else setObj.add(val);
+    updateDashboard();
+  }
+
+  function resetAllFilters() {
+    state.months.clear();
+    state.plans.clear();
+    state.genres.clear();
+    state.ages.clear();
+    state.sources.clear();
+    updateDashboard();
+  }
+
+  function getFilteredData(excludeKey = null) {
+    return rawData.filter(d => {
+      if (excludeKey !== 'months' && state.months.size > 0 && !state.months.has(d.m)) return false;
+      if (excludeKey !== 'plans' && state.plans.size > 0 && !state.plans.has(d.p)) return false;
+      if (excludeKey !== 'genres' && state.genres.size > 0 && !state.genres.has(d.g)) return false;
+      if (excludeKey !== 'ages' && state.ages.size > 0 && !state.ages.has(d.a)) return false;
+      if (excludeKey !== 'sources' && state.sources.size > 0 && !state.sources.has(d.s)) return false;
+      return true;
+    });
+  }
+
+  function renderSlicers() {
+    const monthContainer = document.getElementById("monthSlicer");
+    monthContainer.innerHTML = "";
+    ALL_MONTHS.forEach(m => {
+      const btn = document.createElement("button");
+      btn.className = "slicer-btn" + (state.months.has(m) ? " active" : "");
+      btn.textContent = `2026년 ${parseInt(m, 10)}월`;
+      btn.onclick = () => toggleSet(state.months, m);
+      monthContainer.appendChild(btn);
+    });
+
+    const planContainer = document.getElementById("planSlicer");
+    planContainer.innerHTML = "";
+    ALL_PLANS.forEach(p => {
+      const btn = document.createElement("button");
+      btn.className = "slicer-btn" + (state.plans.has(p) ? " active" : "");
+      btn.textContent = p;
+      btn.onclick = () => toggleSet(state.plans, p);
+      planContainer.appendChild(btn);
+    });
+  }
+
+  function renderFilterStatus(filteredCount) {
+    const statusEl = document.getElementById("filterStatus");
+    const resetBtn = document.getElementById("resetBtn");
+    const badges = [];
+    if (state.months.size) badges.push(`구독월: ${[...state.months].map(m => parseInt(m)+'월').join(', ')}`);
+    if (state.plans.size) badges.push(`요금제: ${[...state.plans].join(', ')}`);
+    if (state.genres.size) badges.push(`장르: ${[...state.genres].join(', ')}`);
+    if (state.ages.size) badges.push(`연령대: ${[...state.ages].join(', ')}`);
+    if (state.sources.size) badges.push(`유입경로: ${[...state.sources].join(', ')}`);
+
+    if (badges.length === 0) {
+      statusEl.innerHTML = `<span>전체 데이터 (${rawData.length}건) 표시 중 · 차트 항목이나 상단 버튼을 클릭해 교차 필터링하세요</span>`;
+      resetBtn.classList.remove("reset-active");
+    } else {
+      statusEl.innerHTML = `<span>선택 필터 (${filteredCount}건):</span>` + badges.map(b => `<span class="badge">${b}</span>`).join("");
+      resetBtn.classList.add("reset-active");
+    }
+  }
+
+  function updateKPIs(data) {
+    const subRev = data.reduce((acc, d) => acc + d.sr, 0);
+    const users = data.length;
+    const totalWatch = data.reduce((acc, d) => acc + d.w, 0);
+    const avgWatch = users ? (totalWatch / users) : 0;
+    const sumSat = data.reduce((acc, d) => acc + d.sat, 0);
+
+    document.getElementById("kpiSubRev").textContent = subRev.toLocaleString();
+    document.getElementById("kpiUsers").textContent = users.toLocaleString();
+    document.getElementById("kpiAvgWatch").textContent = avgWatch.toFixed(2);
+    document.getElementById("kpiSumSat").textContent = sumSat >= 1000 ? (sumSat / 1000).toFixed(2) + "천" : sumSat.toFixed(1);
+  }
+
+  function updatePlanChart() {
+    const data = getFilteredData('plans');
+    const grouped = ALL_PLANS.map(p => {
+      const rows = data.filter(d => d.p === p);
+      return {
+        plan: p,
+        rev: rows.reduce((s, r) => s + r.sr, 0),
+        watch: rows.reduce((s, r) => s + r.w, 0)
+      };
+    }).sort((a, b) => b.rev - a.rev);
+
+    const labels = grouped.map(g => g.plan);
+    const revVals = grouped.map(g => g.rev);
+    const watchVals = grouped.map(g => g.watch);
+    const bgColors = labels.map(l => (state.plans.size === 0 || state.plans.has(l)) ? "#d9434e" : "rgba(217, 67, 78, 0.25)");
+
+    if (planChart) planChart.destroy();
+    const ctx = document.getElementById("planComboChart").getContext("2d");
+    planChart = new Chart(ctx, {
+      data: {
+        labels,
+        datasets: [
+          {
+            type: "bar",
+            label: "총구독료매출",
+            data: revVals,
+            backgroundColor: bgColors,
+            borderRadius: 4,
+            barPercentage: 0.48,
+            yAxisID: "y",
+            order: 2,
+            datalabels: {
+              anchor: "end",
+              align: "end",
+              offset: 2,
+              color: "#444",
+              font: { size: 11, weight: "700" },
+              formatter: v => v > 0 ? (v / 1000000).toFixed(1) + "백만" : "0"
+            }
+          },
+          {
+            type: "line",
+            label: "합계 월시청시간",
+            data: watchVals,
+            borderColor: "#0d238c",
+            backgroundColor: "#0d238c",
+            borderWidth: 2.5,
+            tension: 0.35,
+            pointRadius: 4,
+            yAxisID: "y1",
+            order: 1,
+            datalabels: {
+              backgroundColor: "rgba(255,255,255,0.88)",
+              borderRadius: 3,
+              padding: { top: 2, bottom: 2, left: 4, right: 4 },
+              color: "#0d238c",
+              font: { size: 10.5, weight: "700" },
+              align: "top",
+              offset: 4,
+              formatter: v => v > 0 ? (v / 1000).toFixed(1) + "천" : "0"
+            }
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 22, right: 10, left: 6 } },
+        onClick: (e, elements) => {
+          if (elements.length > 0) {
+            toggleSet(state.plans, labels[elements[0].index]);
+          }
+        },
+        plugins: {
+          legend: { position: "top", align: "start", labels: { boxWidth: 10, usePointStyle: true, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              label: ctx => ctx.datasetIndex === 0
+                ? `총구독료매출: ${ctx.raw.toLocaleString()}원`
+                : `합계 월시청시간: ${ctx.raw.toFixed(1)}시간`
+            }
+          }
+        },
+        scales: {
+          y: {
+            position: "left",
+            beginAtZero: true,
+            suggestedMax: Math.max(...revVals, 100000) * 1.22,
+            ticks: { callback: v => (v / 1000000).toFixed(1) + "백만", font: { size: 11 } },
+            grid: { color: "#eef0f4" }
+          },
+          y1: {
+            position: "right",
+            beginAtZero: false,
+            suggestedMin: Math.min(...watchVals) * 0.75,
+            suggestedMax: Math.max(...watchVals, 100) * 1.18,
+            ticks: { callback: v => (v / 1000).toFixed(1) + "천", font: { size: 11 } },
+            grid: { drawOnChartArea: false }
+          },
+          x: { grid: { display: false }, ticks: { font: { size: 11.5, weight: "600" } } }
+        }
+      }
+    });
+  }
+
+  function updateGenreDonut() {
+    const data = getFilteredData('genres');
+    const totalWatch = data.reduce((s, r) => s + r.w, 0);
+    const values = GENRE_ORDER.map(g => data.filter(d => d.g === g).reduce((s, r) => s + r.w, 0));
+    const colors = GENRE_ORDER.map(g => (state.genres.size === 0 || state.genres.has(g)) ? GENRE_COLORS[g] : GENRE_COLORS[g] + "40");
+
+    const centerTextPlugin = {
+      id: "centerText",
+      afterDraw(chart) {
+        const { ctx, chartArea: { left, right, top, bottom } } = chart;
+        ctx.save();
+        const cx = (left + right) / 2;
+        const cy = (top + bottom) / 2;
+        ctx.font = "800 22px 'Noto Sans KR', sans-serif";
+        ctx.fillStyle = "#1c2026";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const label = totalWatch >= 1000 ? (totalWatch / 1000).toFixed(2) + "천" : totalWatch.toFixed(1);
+        ctx.fillText(label, cx, cy);
+        ctx.restore();
+      }
+    };
+
+    if (genreChart) genreChart.destroy();
+    const ctx = document.getElementById("genreDonutChart").getContext("2d");
+    genreChart = new Chart(ctx, {
+      type: "doughnut",
+      data: {
+        labels: GENRE_ORDER,
+        datasets: [{
+          data: values,
+          backgroundColor: colors,
+          borderColor: "#ffffff",
+          borderWidth: 2,
+          cutout: "52%"
+        }]
+      },
+      plugins: [centerTextPlugin],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 14, bottom: 14, left: 10, right: 10 } },
+        onClick: (e, elements) => {
+          if (elements.length > 0) {
+            toggleSet(state.genres, GENRE_ORDER[elements[0].index]);
+          }
+        },
+        plugins: {
+          legend: { position: "right", labels: { boxWidth: 10, usePointStyle: true, font: { size: 11.5 } } },
+          tooltip: {
+            callbacks: {
+              label: ctx => {
+                const pct = totalWatch ? ((ctx.raw / totalWatch) * 100).toFixed(2) : "0.00";
+                return `${ctx.label}: ${ctx.raw.toFixed(1)}시간 (${pct}%)`;
+              }
+            }
+          },
+          datalabels: {
+            color: "#333",
+            font: { size: 10.5, weight: "700" },
+            formatter: (val) => {
+              if (!totalWatch || val === 0) return "";
+              return `${((val / totalWatch) * 100).toFixed(1)}%`;
+            },
+            anchor: "end",
+            align: "end",
+            offset: 2
+          }
+        }
+      }
+    });
+  }
+
+  function updateMonthChart() {
+    const data = getFilteredData('months');
+    const revByMonth = ALL_MONTHS.map(m => data.filter(d => d.m === m).reduce((s, r) => s + r.sr, 0));
+    const typesByMonth = ALL_MONTHS.map(m => new Set(data.filter(d => d.m === m).map(r => r.t)).size);
+
+    if (monthChart) monthChart.destroy();
+    const ctx = document.getElementById("monthLineChart").getContext("2d");
+    monthChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: ALL_MONTHS.map(m => MONTH_EN[m]),
+        datasets: [
+          {
+            label: "총 구독료매출액",
+            data: revByMonth,
+            borderColor: "#1689fc",
+            backgroundColor: "#1689fc",
+            borderWidth: 2.5,
+            tension: 0.35,
+            pointRadius: ALL_MONTHS.map(m => state.months.has(m) ? 6 : 3.5),
+            pointBackgroundColor: ALL_MONTHS.map(m => state.months.has(m) ? "#d9434e" : "#1689fc"),
+            datalabels: { display: false }
+          },
+          {
+            label: "구독유형 수",
+            data: typesByMonth,
+            borderColor: "#0a1f5c",
+            backgroundColor: "#0a1f5c",
+            borderWidth: 2,
+            pointRadius: 2,
+            datalabels: { display: false }
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        onClick: (e, elements) => {
+          if (elements.length > 0) {
+            toggleSet(state.months, ALL_MONTHS[elements[0].index]);
+          }
+        },
+        plugins: {
+          legend: { position: "bottom", align: "start", labels: { boxWidth: 10, usePointStyle: true, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              label: ctx => ctx.datasetIndex === 0
+                ? `총 구독료매출액: ${ctx.raw.toLocaleString()}원`
+                : `구독유형 수: ${ctx.raw}개`
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            suggestedMax: Math.max(...revByMonth, 200000) * 1.18,
+            ticks: { callback: v => (v / 1000000).toFixed(1) + "백만", font: { size: 10.5 } },
+            grid: { color: "#eef0f4" }
+          },
+          x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+        }
+      }
+    });
+  }
+
+  function updateAgeSourceChart(data) {
+    const datasets = SOURCE_ORDER.map((src, idx) => ({
+      label: src,
+      data: AGE_ORDER.map(age => data.filter(d => d.a === age && d.s === src).length),
+      backgroundColor: SOURCE_COLORS[idx],
+      barThickness: 15,
+      datalabels: { display: false }
+    }));
+
+    if (ageChart) ageChart.destroy();
+    const ctx = document.getElementById("ageSourceChart").getContext("2d");
+    ageChart = new Chart(ctx, {
+      type: "bar",
+      data: { labels: AGE_ORDER, datasets },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        onClick: (e, elements) => {
+          if (elements.length > 0) {
+            const el = elements[0];
+            const clickedAge = AGE_ORDER[el.index];
+            const clickedSrc = SOURCE_ORDER[el.datasetIndex];
+            if (state.ages.has(clickedAge) && state.sources.has(clickedSrc)) {
+              state.ages.delete(clickedAge);
+              state.sources.delete(clickedSrc);
+            } else {
+              state.ages.add(clickedAge);
+              state.sources.add(clickedSrc);
+            }
+            updateDashboard();
+          }
+        },
+        plugins: {
+          legend: { position: "bottom", align: "start", labels: { boxWidth: 9, usePointStyle: true, font: { size: 10.5 } } },
+          tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}명` } }
+        },
+        scales: {
+          x: { stacked: true, beginAtZero: true, grid: { color: "#eef0f4" }, ticks: { font: { size: 10.5 } } },
+          y: { stacked: true, grid: { display: false }, ticks: { font: { size: 11, weight: "600" } } }
+        }
+      }
+    });
+  }
+
+  function updateGenreTable(data) {
+    const tbody = document.getElementById("genreTableBody");
+    tbody.innerHTML = "";
+
+    const rows = ["다큐/교양", "드라마/시리즈", "스포츠 생중계", "영화/애니메이션", "예능/리얼리티"].map(g => {
+      const items = data.filter(d => d.g === g);
+      return {
+        genre: g,
+        totalRev: items.reduce((s, r) => s + r.tr, 0),
+        totalWatch: items.reduce((s, r) => s + r.w, 0),
+        typeCount: new Set(items.map(r => r.t)).size
+      };
+    });
+
+    rows.forEach(r => {
+      const tr = document.createElement("tr");
+      if (state.genres.has(r.genre)) tr.classList.add("row-selected");
+      tr.onclick = () => toggleSet(state.genres, r.genre);
+      tr.innerHTML = `
+        <td>${r.genre}</td>
+        <td>${r.totalRev.toLocaleString()}</td>
+        <td>${r.totalWatch.toFixed(2)}</td>
+        <td>${r.typeCount}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById("tblTotalRev").textContent = rows.reduce((s, r) => s + r.totalRev, 0).toLocaleString();
+    document.getElementById("tblTotalWatch").textContent = rows.reduce((s, r) => s + r.totalWatch, 0).toFixed(2);
+    document.getElementById("tblTotalTypes").textContent = new Set(data.map(d => d.t)).size;
+  }
+
+  function updateDashboard() {
+    const filtered = getFilteredData(null);
+    renderSlicers();
+    renderFilterStatus(filtered.length);
+    updateKPIs(filtered);
+    updatePlanChart();
+    updateGenreDonut();
+    updateMonthChart();
+    updateAgeSourceChart(filtered);
+    updateGenreTable(filtered);
+  }
+
+  function handleExcelUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const jsonRows = XLSX.utils.sheet_to_json(sheet);
+      if (!jsonRows.length) return;
+      rawData = jsonRows.map(r => ({
+        m: String(r["결제월"] || "").replace("월", "").padStart(2, "0"),
+        a: r["고객연령대"],
+        t: r["구독유형"],
+        s: r["유입경로"],
+        p: r["요금제"],
+        g: r["주력시청장르"],
+        w: parseFloat(r["월시청시간(시간)"] || 0),
+        sr: parseInt(r["구독료매출(원)"] || 0, 10),
+        tr: parseInt(r["총매출액(원)"] || 0, 10),
+        sat: parseFloat(r["서비스만족도(5점)"] || 0)
+      }));
+      resetAllFilters();
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  // Load embedded JSON from script tag if present
+  const embeddedScript = document.getElementById("embeddedData");
+  if (embeddedScript) {
+    rawData = JSON.parse(embeddedScript.textContent);
+  }
+  updateDashboard();
+</script>
+<script id="embeddedData" type="application/json">
+[{"m":"06","a":"30대","t":"재구독(복귀)","s":"지인 추천/공유","p":"스탠다드","g":"예능/리얼리티","w":22.8,"sr":10900,"tr":10900,"sat":4.1},{"m":"06","a":"30대","t":"유지(자동결제)","s":"지인 추천/공유","p":"스탠다드","g":"드라마/시리즈","w":23.4,"sr":10900,"tr":10900,"sat":4.5},{"m":"06","a":"20대 후반","t":"신규구독","s":"유튜브 쇼츠/예고편","p":"대학생 연합할인팩","g":"드라마/시리즈","w":11.4,"sr":7900,"tr":7900,"sat":4.3},{"m":"06","a":"20대 후반","t":"유지(자동결제)","s":"유튜브 쇼츠/예고편","p":"스탠다드","g":"예능/리얼리티","w":35.3,"sr":10900,"tr":10900,"sat":4.4},{"m":"06","a":"30대","t":"신규구독","s":"인스타그램/틱톡","p":"대학생 연합할인팩","g":"영화/애니메이션","w":17.3,"sr":7900,"tr":7900,"sat":3.9},{"m":"06","a":"20대 초반(대학생)","t":"유지(자동결제)","s":"유튜브 쇼츠/예고편","p":"베이직(광고형)","g":"예능/리얼리티","w":25.4,"sr":5500,"tr":9600,"sat":2.9},{"m":"06","a":"30대","t":"유지(자동결제)","s":"인스타그램/틱톡","p":"베이직(광고형)","g":"드라마/시리즈","w":24.3,"sr":5500,"tr":9400,"sat":4.2},{"m":"06","a":"30대","t":"유지(자동결제)","s":"인스타그램/틱톡","p":"프리미엄(4K)","g":"예능/리얼리티","w":20.3,"sr":14900,"tr":14900,"sat":3.9},{"m":"06","a":"20대 초반(대학생)","t":"유지(자동결제)","s":"유튜브 쇼츠/예고편","p":"스탠다드","g":"예능/리얼리티","w":20.2,"sr":10900,"tr":10900,"sat":4.2},{"m":"06","a":"40대 이상","t":"재구독(복귀)","s":"통신사 제휴 혜택","p":"프리미엄(4K)","g":"드라마/시리즈","w":20.5,"sr":14900,"tr":14900,"sat":4.9},{"m":"06","a":"20대 초반(대학생)","t":"유지(자동결제)","s":"인스타그램/틱톡","p":"대학생 연합할인팩","g":"스포츠 생중계","w":24.2,"sr":7900,"tr":7900,"sat":4.7},{"m":"06","a":"30대","t":"유지(자동결제)","s":"유튜브 쇼츠/예고편","p":"프리미엄(4K)","g":"영화/애니메이션","w":30.9,"sr":14900,"tr":14900,"sat":4.5},{"m":"06","a":"20대 초반(대학생)","t":"신규구독","s":"통신사 제휴 혜택","p":"프리미엄(4K)","g":"드라마/시리즈","w":24.2,"sr":14900,"tr":14900,"sat":4.0},{"m":"06","a":"20대 초반(대학생)","t":"유지(자동결제)","s":"인스타그램/틱톡","p":"베이직(광고형)","g":"예능/리얼리티","w":34.0,"sr":5500,"tr":10900,"sat":3.5},{"m":"06","a":"20대 초반(대학생)","t":"재구독(복귀)","s":"포털 검색","p":"대학생 연합할인팩","g":"다큐/교양","w":21.5,"sr":7900,"tr":7900,"sat":4.7},{"m":"06","a":"20대 초반(대학생)","t":"유지(자동결제)","s":"인스타그램/틱톡","p":"스탠다드","g":"드라마/시리즈","w":35.4,"sr":10900,"tr":10900,"sat":3.9},{"m":"06","a":"20대 초반(대학생)","t":"신규구독","s":"유튜브 쇼츠/예고편","p":"대학생 연합할인팩","g":"예능/리얼리티","w":23.9,"sr":7900,"tr":7900,"sat":4.7},{"m":"06","a":"10대","t":"유지(자동결제)","s":"인스타그램/틱톡","p":"베이직(광고형)","g":"영화/애니메이션","w":28.3,"sr":5500,"tr":10000,"sat":4.4},{"m":"06","a":"30대","t":"신규구독","s":"유튜브 쇼츠/예고편","p":"스탠다드","g":"영화/애니메이션","w":11.7,"sr":10900,"tr":10900,"sat":4.8},{"m":"06","a":"30대","t":"유지(자동결제)","s":"유튜브 쇼츠/예고편","p":"프리미엄(4K)","g":"다큐/교양","w":27.4,"sr":14900,"tr":14900,"sat":4.2},{"m":"06","a":"40대 이상","t":"유지(자동결제)","s":"유튜브 쇼츠/예고편","p":"프리미엄(4K)","g":"예능/리얼리티","w":27.0,"sr":14900,"tr":14900,"sat":4.1},{"m":"06","a":"20대 초반(대학생)","t":"유지(자동결제)","s":"인스타그램/틱톡","p":"베이직(광고형)","g":"드라마/시리즈","w":24.8,"sr":5500,"tr":9500,"sat":3.7},{"m":"06","a":"10대","t":"유지(자동결제)","s":"유튜브 쇼츠/예고편","p":"대학생 연합할인팩","g":"영화/애니메이션","w":27.1,"sr":7900,"tr":7900,"sat":4.9},{"m":"06","a":"20대 후반","t":"유지(자동결제)","s":"인스타그램/틱톡","p":"대학생 연합할인팩","g":"예능/리얼리티","w":27.1,"sr":7900,"tr":7900,"sat":3.8},{"m":"06","a":"10대","t":"신규구독","s":"통신사 제휴 혜택","p":"프리미엄(4K)","g":"예능/리얼리티","w":23.0,"sr":14900,"tr":14900,"sat":5.0},{"m":"06","a":"20대 초반(대학생)","t":"유지(자동결제)","s":"인스타그램/틱톡","p":"스탠다드","g":"드라마/시리즈","w":32.0,"sr":10900,"tr":10900,"sat":4.8},{"m":"06","a":"20대 초반(대학생)","t":"신규구독","s":"통신사 제휴 혜택","p":"대학생 연합할인팩","g":"예능/리얼리티","w":16.5,"sr":7900,"tr":7900,"sat":4.2},{"m":"06","a":"20대 초반(대학생)","t":"재구독(복귀)","s":"인스타그램/틱톡","p":"스탠다드","g":"스포츠 생중계","w":18.9,"sr":10900,"tr":10900,"sat":4.5},{"m":"06","a":"20대 초반(대학생)","t":"재구독(복귀)","s":"인스타그램/틱톡","p":"베이직(광고형)","g":"영화/애니메이션","w":24.6,"sr":5500,"tr":9400,"sat":3.8},{"m":"06","a":"30대","t":"신규구독","s":"유튜브 쇼츠/예고편","p":"베이직(광고형)","g":"드라마/시리즈","w":20.7,"sr":5500,"tr":8800,"sat":3.5},{"m":"06","a":"20대 초반(대학생)","t":"유지(자동결제)","s":"통신사 제휴 혜택","p":"스탠다드","g":"예능/리얼리티","w":27.1,"sr":10900,"tr":10900,"sat":4.1},{"m":"06","a":"20대 초반(대학생)","t":"재구독(복귀)","s":"인스타그램/틱톡","p":"대학생 연합할인팩","g":"드라마/시리즈","w":16.5,"sr":7900,"tr":7900,"sat":4.4},{"m":"06","a":"40대 이상","t":"신규구독","s":"유튜브 쇼츠/예고편","p":"프리미엄(4K)","g":"드라마/시리즈","w":21.0,"sr":14900,"tr":14900,"sat":4.3},{"m":"06","a":"20대 후반","t":"신규구독","s":"유튜브 쇼츠/예고편","p":"베이직(광고형)","g":"예능/리얼리티","w":23.2,"sr":5500,"tr":9200,"sat":3.7},{"m":"06","a":"20대 후반","t":"유지(자동결제)","s":"지인 추천/공유","p":"스탠다드","g":"예능/리얼리티","w":22.7,"sr":10900,"tr":10900,"sat":5.0},{"m":"06","a":"20대 후반","t":"유지(자동결제)","s":"유튜브 쇼츠/예고편","p":"베이직(광고형)","g":"드라마/시리즈","w":30.6,"sr":5500,"tr":10400,"sat":4.5},{"m":"06","a":"10대","t":"유지(자동결제)","s":"인스타그램/틱톡","p":"프리미엄(4K)","g":"예능/리얼리티","w":24.1,"sr":14900,"tr":14900,"sat":4.7},{"m":"06","a":"10대","t":"유지(자동결제)","s":"인스타그램/틱톡","p":"베이직(광고형)","g":"드라마/시리즈","w":7.2,"sr":5500,"tr":6700,"sat":3.6},{"m":"06","a":"20대 후반","t":"신규구독","s":"포털 검색","p":"베이직(광고형)","g":"영화/애니메이션","w":10.4,"sr":5500,"tr":7200,"sat":4.2},{"m":"06","a":"20대 초반(대학생)","t":"재구독(복귀)","s":"포털 검색","p":"스탠다드","g":"스포츠 생중계","w":20.3,"sr":10900,"tr":10900,"sat":3.9},{"m":"06","a":"10대","t":"신규구독","s":"인스타그램/틱톡","p":"프리미엄(4K)","g":"스포츠 생중계","w":24.8,"sr":14900,"tr":14900,"sat":5.0},{"m":"06","a":"40대 이상","t":"재구독(복귀)","s":"유튜브 쇼츠/예고편","p":"베이직(광고형)","g":"영화/애니메이션","w":5.5,"sr":5500,"tr":6400,"sat":4.4},{"m":"06","a":"20대 초반(대학생)","t":"유지(자동결제)","s":"유튜브 쇼츠/예고편","p":"베이직(광고형)","g":"예능/리얼리티","w":16.8,"sr":5500,"tr":8200,"sat":3.6},{"m":"06","a":"10대","t":"신규구독","s":"유튜브 쇼츠/예고편","p":"스탠다드","g":"예능/리얼리티","w":16.7,"sr":10900,"tr":10900,"sat":4.4},{"m":"06","a":"20대 후반","t":"신규구독","s":"유튜브 쇼츠/예고편","p":"대학생 연합할인팩","g":"드라마/시리즈","w":11.8,"sr":7900,"tr":7900,"sat":3.9},{"m":"06","a":"20대 초반(대학생)","t":"재구독(복귀)","s":"인스타그램/틱톡","p":"베이직(광고형)","g":"예능/리얼리티","w":25.1,"sr":5500,"tr":9500,"sat":3.9},{"m":"06","a":"30대","t":"신규구독","s":"통신사 제휴 혜택","p":"프리미엄(4K)","g":"예능/리얼리티","w":25.6,"sr":14900,"tr":14900,"sat":4.7},{"m":"06","a":"10대","t":"유지(자동결제)","s":"유튜브 쇼츠/예고편","p":"대학생 연합할인팩","g":"드라마/시리즈","w":23.3,"sr":7900,"tr":7900,"sat":4.5},{"m":"06","a":"10대","t":"유지(자동결제)","s":"유튜브 쇼츠/예고편","p":"베이직(광고형)","g":"예능/리얼리티","w":34.9,"sr":5500,"tr":11100,"sat":4.1},{"m":"06","a":"10대","t":"유지(자동결제)","s":"통신사 제휴 혜택","p":"스탠다드","g":"영화/애니메이션","w":35.3,"sr":10900,"tr":10900,"sat":5.0},{"m":"06","a":"30대","t":"유지(자동결제)","s":"유튜브 쇼츠/예고편","p":"스탠다드","g":"드라마/시리즈","w":24.4,"sr":10900,"tr":10900,"sat":4.6},{"m":"06","a":"20대 초반(대학생)","t":"재구독(복귀)","s":"통신사 제휴 혜택","p":"대학생 연합할인팩","g":"예능/리얼리티","w":27.4,"sr":7900,"tr":7900,"sat":5.0},{"m":"06","a":"20대 초반(대학생)","t":"유지(자동결제)","s":"유튜브 쇼츠/예고편","p":"베이직(광고형)","g":"드라마/시리즈","w":23.6,"sr":5500,"tr":9300,"sat":3.9},{"m":"06","a":"20대 초반(대학생)","t":"유지(자동결제)","s":"인스타그램/틱톡","p":"대학생 연합할인팩","g":"다큐/교양","w":11.2,"sr":7900,"tr":7900,"sat":4.6},{"m":"06","a":"20대 초반(대학생)","t":"신규구독","s":"유튜브 쇼츠/예고편","p":"스탠다드","g":"드라마/시리즈","w":14.2,"sr":10900,"tr":10900,"sat":3.1},{"m":"06","a":"20대 후반","t":"유지(자동결제)","s":"유튜브 쇼츠/예고편","p":"스탠다드","g":"예능/리얼리티","w":33.0,"sr":10900,"tr":10900,"sat":4.8},{"m":"06","a":"20대 초반(대학생)","t":"신규구독","s":"유튜브 쇼츠/예고편","p":"대학생 연합할인팩","g":"영화/애니메이션","w":22.3,"sr":7900,"tr":7900,"sat":3.7},{"m":"06","a":"20대 후반","t":"신규구독","s":"유튜브 쇼츠/예고편","p":"대학생 연합할인팩","g":"드라마/시리즈","w":24.8,"sr":7900,"tr":7900,"sat":3.5},{"m":"06","a":"40대 이상","t":"유지(자동결제)","s":"인스타그램/틱톡","p":"프리미엄(4K)","g":"영화/애니메이션","w":12.0,"sr":14900,"tr":14900,"sat":4.1},{"m":"06","a":"10대","t":"신규구독","s":"지인 추천/공유","p":"베이직(광고형)","g":"다큐/교양","w":25.0,"sr":5500,"tr":9500,"sat":3.8},{"m":"06","a":"20대 초반(대학생)","t":"신규구독","s":"유튜브 쇼츠/예고편","p":"프리미엄(4K)","g":"스포츠 생중계","w":17.0,"sr":14900,"tr":14900,"sat":4.4},{"m":"06","a":"40대 이상","t":"유지(자동결제)","s":"통신사 제휴 혜택","p":"베이직(광고형)","g":"영화/애니메이션","w":32.2,"sr":5500,"tr":10700,"sat":3.9},{"m":"06","a":"40대 이상","t":"유지(자동결제)","s":"지인 추천/공유","p":"스탠다드","g":"드라마/시리즈","w":13.9,"sr":10900,"tr":10900,"sat":4.9},{"m":"06","a":"40대 이상","t":"신규구독","s":"지인 추천/공유","p":"스탠다드","g":"드라마/시리즈","w":10.0,"sr":10900,"tr":10900,"sat":5.0},{"m":"07","a":"20대 후반","t":"재구독(복귀)","s":"통신사 제휴 혜택","p":"프리미엄(4K)","g":"드라마/시리즈","w":19.7,"sr":14900,"tr":14900,"sat":4.2},{"m":"07","a":"20대 초반(대학생)","t":"유지(자동결제)","s":"통신사 제휴 혜택","p":"대학생 연합할인팩","g":"스포츠 생중계","w":26.8,"sr":7900,"tr":7900,"sat":3.8},{"m":"07","a":"20대 후반","t":"유지(자동결제)","s":"지인 추천/공유","p":"대학생 연합할인팩","g":"영화/애니메이션","w":21.8,"sr":7900,"tr":7900,"sat":4.7},{"m":"07","a":"20대 후반","t":"유지(자동결제)","s":"인스타그램/틱톡","p":"베이직(광고형)","g":"드라마/시리즈","w":33.2,"sr":5500,"tr":10800,"sat":3.2},{"m":"07","a":"20대 초반(대학생)","t":"신규구독","s":"인스타그램/틱톡","p":"베이직(광고형)","g":"예능/리얼리티","w":25.2,"sr":5500,"tr":9500,"sat":3.5},{"m":"07","a":"20대 초반(대학생)","t":"재구독(복귀)","s":"지인 추천/공유","p":"스탠다드","g":"다큐/교양","w":23.7,"sr":10900,"tr":10900,"sat":4.7},{"m":"07","a":"20대 후반","t":"유지(자동결제)","s":"인스타그램/틱톡","p":"대학생 연합할인팩","g":"영화/애니메이션","w":13.0,"sr":7900,"tr":7900,"sat":4.6},{"m":"07","a":"20대 후반","t":"유지(자동결제)","s":"인스타그램/틱톡","p":"스탠다드","g":"예능/리얼리티","w":10.1,"sr":10900,"tr":10900,"sat":3.5},{"m":"07","a":"20대 초반(대학생)","t":"신규구독","s":"포털 검색","p":"베이직(광고형)","g":"예능/리얼리티","w":8.9,"sr":5500,"tr":6900,"sat":3.9},{"m":"07","a":"10대","t":"유지(자동결제)","s":"지인 추천/공유","p":"스탠다드","g":"예능/리얼리티","w":25.0,"sr":10900,"tr":10900,"sat":4.0},{"m":"07","a":"20대 후반","t":"재구독(복귀)","s":"유튜브 쇼츠/예고편","p":"베이직(광고형)","g":"드라마/시리즈","w":8.2,"sr":5500,"tr":6800,"sat":4.0},{"m":"07","a":"30대","t":"유지(자동결제)","s":"유튜브 쇼츠/예고
